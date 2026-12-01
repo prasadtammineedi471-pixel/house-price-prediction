@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bengaluru House Price Predictor</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f8; display: flex;
+           justify-content: center; padding: 40px 16px; }
+    .card { background: white; padding: 28px; border-radius: 12px; width: 100%;
+            max-width: 380px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h2 { margin-top: 0; }
+    label { display: block; margin-top: 14px; font-size: 14px; color: #444; }
+    select, input { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box;
+                    border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    button { width: 100%; margin-top: 20px; padding: 11px; background: #2563eb;
+             color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #result { margin-top: 18px; font-size: 18px; font-weight: bold; text-align: center; }
+    .error { color: #b91c1c; font-size: 14px; font-weight: normal; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Bengaluru House Price Predictor</h2>
+
+    <label>Location</label>
+    <select id="location"></select>
+
+    <label>Total area (sqft)</label>
+    <input type="number" id="sqft" value="1200">
+
+    <label>Bathrooms</label>
+    <input type="number" id="bath" value="2" min="1" max="10">
+
+    <label>BHK</label>
+    <input type="number" id="bhk" value="2" min="1" max="10">
+
+    <button onclick="predict()">Predict Price</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // 1. When the page loads, fill the dropdown from /locations
+    async function loadLocations() {
+      const res = await fetch("/locations");
+      const data = await res.json();
+      const select = document.getElementById("location");
+      data.locations
+        .filter(loc => loc !== "other")
+        .forEach(loc => {
+          const option = document.createElement("option");
+          option.value = loc;
+          option.textContent = loc;
+          select.appendChild(option);
+        });
+    }
+
+    // 2. When the button is clicked, send the inputs to /predict
+    async function predict() {
+      const result = document.getElementById("result");
+      const body = {
+        location: document.getElementById("location").value,
+        total_sqft: parseFloat(document.getElementById("sqft").value),
+        bath: parseInt(document.getElementById("bath").value),
+        bhk: parseInt(document.getElementById("bhk").value)
+      };
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          result.innerHTML = "Estimated price: ₹" + data.predicted_price_lakhs + " lakh";
+        } else {
+          result.innerHTML = '<span class="error">Please check your inputs (area 300 to 20000 sqft, BHK and baths 1 to 10).</span>';
+        }
+      } catch (err) {
+        result.innerHTML = '<span class="error">Could not reach the server.</span>';
+      }
+    }
+
+    loadLocations();
+  </script>
+</body>
+</html>
