@@ -33,7 +33,7 @@ roughly linear in area. Final model: Linear Regression with MAE of about ₹17.7
 Python, pandas, scikit-learn, FastAPI, Uvicorn, Pydantic, joblib
 
 ## Run Locally
-git clone https://github.com/<your-username>/house-price-predictor.git
+git clone https://github.com/prasadtammineedi471-pixel/house-price-prediction.git
 cd house-price-predictor
 python -m venv venv
 venv\Scripts\activate
