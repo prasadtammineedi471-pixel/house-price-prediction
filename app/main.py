@@ -1,0 +1,27 @@
+from pathlib import Path
+import joblib
+import pandas as pd
+from fastapi import FastAPI
+from pydantic import BaseModel,Field
+MODEL_PATH = Path(__file__).resolve().parent.parent / "model" / "model.pkl"
+model = joblib.load(MODEL_PATH)
+app = FastAPI(title="Bengaluru House Price Predictor")
+class HouseInput(BaseModel):
+    location: str
+    total_sqft: float = Field(gt=300, lt=20000)
+    bath: int = Field(ge=1, le=10)
+    bhk: int = Field(ge=1, le=10)
+@app.get("/")
+def home():
+    return {"message": "House Price Predictor is running. Go to /docs to try it."}
+
+
+@app.post("/predict")
+def predict(house: HouseInput):
+    row = pd.DataFrame([house.model_dump()])
+    price = model.predict(row)[0]
+    return {"predicted_price_lakhs": round(float(price), 2)}
+@app.get("/locations")
+def get_locations():
+    encoder = model.named_steps["preprocess"].named_transformers_["loc"]
+    return {"locations": sorted(encoder.categories_[0].tolist())}
